@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HTML Previewer</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: system-ui, -apple-system, sans-serif; height: 100vh; display: flex; flex-direction: column; }
+    #usage {
+      max-width: 600px; margin: auto; padding: 2rem; line-height: 1.6;
+    }
+    #usage h1 { margin-bottom: 1rem; }
+    #usage code {
+      background: #f0f0f0; padding: 0.2em 0.4em; border-radius: 3px; font-size: 0.9em;
+    }
+    #usage pre {
+      background: #f0f0f0; padding: 1rem; border-radius: 6px; overflow-x: auto; margin: 1rem 0;
+    }
+    #error {
+      display: none; max-width: 600px; margin: 2rem auto; padding: 1rem 1.5rem;
+      background: #fee; border: 1px solid #c00; border-radius: 6px; color: #900;
+    }
+    #preview {
+      display: none; width: 100%; flex: 1; border: none;
+    }
+  </style>
+</head>
+<body>
+  <div id="usage">
+    <h1>HTML Previewer</h1>
+    <p>Render any publicly-hosted HTML file in your browser.</p>
+    <pre><code>?url=&lt;raw-html-url&gt;</code></pre>
+    <p>Example:</p>
+    <pre><code>?url=https://example.com/page.html</code></pre>
+    <p>The linked content is fetched client-side and rendered in a sandboxed iframe. Nothing is stored on this server.</p>
+  </div>
+  <div id="error"></div>
+  <iframe id="preview" sandbox="allow-scripts allow-same-origin"></iframe>
+  <script>
+    (function () {
+      var params = new URLSearchParams(window.location.search);
+      var url = params.get('url');
+      if (!url) return;
+
+      document.getElementById('usage').style.display = 'none';
+
+      fetch(url)
+        .then(function (res) {
+          if (!res.ok) throw new Error('Fetch failed: ' + res.status + ' ' + res.statusText);
+          return res.text();
+        })
+        .then(function (html) {
+          var blob = new Blob([html], { type: 'text/html' });
+          var blobUrl = URL.createObjectURL(blob);
+          var iframe = document.getElementById('preview');
+          iframe.src = blobUrl;
+          iframe.style.display = 'block';
+          iframe.onload = function () { URL.revokeObjectURL(blobUrl); };
+        })
+        .catch(function (err) {
+          var el = document.getElementById('error');
+          el.textContent = 'Could not load the URL: ' + err.message;
+          el.style.display = 'block';
+        });
+    })();
+  </script>
+</body>
+</html>
